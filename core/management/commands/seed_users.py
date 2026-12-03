@@ -2,8 +2,12 @@ from django.core.management.base import BaseCommand
 
 from core.models import Unit, User
 
-# Demo-only password; rotated in block 8 before deploy (see README).
-DEMO_PASSWORD = 'demo1234'
+# Public demo-site credentials (listed in the README). Fictional accounts, per-role passwords.
+DEMO_PASSWORDS = {
+    User.Role.CASEWORKER: 'Tehama-Case-4821',
+    User.Role.SUPERVISOR: 'Tehama-Super-7395',
+    User.Role.ADMIN: 'Tehama-Admin-2608',
+}
 
 
 class Command(BaseCommand):
@@ -12,16 +16,17 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         unit, _ = Unit.objects.get_or_create(name='Demo Unit')
         specs = [
-            ('caseworker', User.Role.CASEWORKER, unit, {}),
-            ('supervisor', User.Role.SUPERVISOR, unit, {}),
+            ('caseworker', User.Role.CASEWORKER, unit),
+            ('supervisor', User.Role.SUPERVISOR, unit),
             # /admin is gated on role == 'admin' alone, so no staff/superuser flags (least privilege).
-            ('itadmin', User.Role.ADMIN, None, {'is_staff': False, 'is_superuser': False}),
+            ('itadmin', User.Role.ADMIN, None),
         ]
-        for username, role, user_unit, extra in specs:
+        for username, role, user_unit in specs:
             user, _ = User.objects.update_or_create(
-                username=username, defaults={'role': role, 'unit': user_unit, **extra}
+                username=username,
+                defaults={'role': role, 'unit': user_unit, 'is_staff': False, 'is_superuser': False},
             )
-            user.set_password(DEMO_PASSWORD)
+            user.set_password(DEMO_PASSWORDS[role])
             user.save()
             self.stdout.write(f'{username} ({role})')
 

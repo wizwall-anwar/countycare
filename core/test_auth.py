@@ -1,6 +1,7 @@
 from django.core.management import call_command
 from django.test import TestCase
 
+from .management.commands.seed_users import DEMO_PASSWORDS
 from .models import AuditLog, User
 
 
@@ -79,4 +80,4 @@ class SeedUsersTests(TestCase):
             sorted(User.objects.values_list('role', flat=True)),
             ['admin', 'caseworker', 'supervisor'],
         )
-        self.assertTrue(User.objects.get(username='caseworker').check_password('demo1234'))
+        self.assertTrue(User.objects.get(username='caseworker').check_password(DEMO_PASSWORDS['caseworker']))

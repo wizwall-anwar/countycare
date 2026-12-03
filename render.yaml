@@ -1,11 +1,11 @@
 # Render Blueprint — one-click deploy of the web service + managed Postgres.
-# Committed now for a later block; not deployed yet.
+# The build seeds the three demo logins (every deploy) and the fictional demo data (first deploy only).
 services:
   - type: web
     name: countycare
     runtime: python
     plan: free
-    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate"
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate && python manage.py seed_users && python manage.py seed_demo --if-empty"
     startCommand: "gunicorn countycare.wsgi:application"
     envVars:
       - key: PYTHON_VERSION

@@ -3,6 +3,7 @@ audit signals (which have no request context) can record actor and ip."""
 
 import logging
 import threading
+from contextlib import contextmanager
 
 from django.conf import settings
 from django.db import connection
@@ -33,6 +34,17 @@ def get_actor():
 
 def get_ip():
     return getattr(_state, 'ip', None)
+
+
+@contextmanager
+def acting_as(user):
+    """Attribute audit rows written inside the block to `user` (for management commands)."""
+    previous = getattr(_state, 'actor', None)
+    _state.actor = user
+    try:
+        yield
+    finally:
+        _state.actor = previous
 
 
 class AuditContextMiddleware:
