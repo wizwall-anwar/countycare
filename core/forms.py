@@ -3,7 +3,18 @@ import re
 from django import forms
 from django.utils import timezone
 
-from .models import Client
+from .models import Case, CaseNote, Client
+
+
+class CaseNoteForm(forms.ModelForm):
+    class Meta:
+        model = CaseNote
+        fields = ['body']
+        widgets = {'body': forms.Textarea(attrs={'rows': 4})}
+
+
+class StatusForm(forms.Form):
+    status = forms.ChoiceField(choices=Case.Status.choices)
 
 
 class ClientForm(forms.ModelForm):

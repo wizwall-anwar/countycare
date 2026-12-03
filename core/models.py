@@ -1,7 +1,10 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
+from django.utils import timezone
+
+from .signals import write_audit
 
 
 class User(AbstractUser):
@@ -57,6 +60,17 @@ class Client(models.Model):
         return self.name
 
 
+class CaseQuerySet(models.QuerySet):
+    def for_user(self, user):
+        """The one place that decides which cases a user may see (ADR 0002). Fails closed."""
+        if user.role == User.Role.CASEWORKER:
+            return self.filter(assigned_to=user)
+        # The unit check matters: filtering on unit=None would match every unit-less case.
+        if user.role == User.Role.SUPERVISOR and user.unit_id is not None:
+            return self.filter(assigned_to__unit_id=user.unit_id)
+        return self.none()
+
+
 class Case(models.Model):
     """A case opened for a client and assigned to a caseworker."""
 
@@ -77,6 +91,19 @@ class Case(models.Model):
     opened_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     case_type = models.CharField(max_length=80, blank=True)
+
+    objects = CaseQuerySet.as_manager()
+
+    def change_status(self, new_status):
+        """Move the case to new_status; the save and its 'status_change' audit row commit together."""
+        old = self.status
+        if new_status == old:
+            return
+        with transaction.atomic():
+            self.status = new_status
+            self.closed_at = timezone.now() if new_status == self.Status.CLOSED else None
+            self.save()
+            write_audit(self, 'status_change', changes={'from': old, 'to': new_status})
 
     def __str__(self):
         return f'Case #{self.pk} ({self.client})'
@@ -122,7 +149,7 @@ class AuditLog(models.Model):
         on_delete=models.SET_NULL,
         related_name='audit_entries',
     )
-    action = models.CharField(max_length=10)  # create / update / delete
+    action = models.CharField(max_length=20)  # create / update / delete / login / status_change ...
     model_name = models.CharField(max_length=80)
     object_id = models.CharField(max_length=64)
     changes = models.JSONField(default=dict, blank=True)

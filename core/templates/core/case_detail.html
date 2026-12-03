@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Case #{{ case.pk }}{% endblock %}
+{% block content %}
+<p><a href="{% if user.role == 'caseworker' %}{% url 'cases' %}{% else %}{% url 'dashboard' %}{% endif %}">&larr; Back</a></p>
+<h1>Case #{{ case.pk }}</h1>
+
+<h2>Case</h2>
+<dl>
+  <dt>Status</dt><dd>{{ case.get_status_display }}</dd>
+  <dt>Assigned to</dt><dd>{{ case.assigned_to|default:"Unassigned" }}</dd>
+  <dt>Opened</dt><dd>{{ case.opened_at|date:"Y-m-d H:i" }}</dd>
+  {% if case.closed_at %}<dt>Closed</dt><dd>{{ case.closed_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+  <dt>Type</dt><dd>{{ case.case_type|default:"-" }}</dd>
+</dl>
+
+<form method="post" action="{% url 'case_set_status' case.pk %}">
+  {% csrf_token %}
+  {{ status_form.status }}
+  <button type="submit">Change status</button>
+</form>
+
+<h2>Client</h2>
+<dl>
+  <dt>Name</dt><dd>{{ case.client.name }}</dd>
+  <dt>Date of birth</dt><dd>{{ case.client.dob|default:"-" }}</dd>
+  <dt>Address</dt><dd>{{ case.client.address|default:"-" }}</dd>
+  <dt>Phone</dt><dd>{{ case.client.phone|default:"-" }}</dd>
+  <dt>SSN</dt><dd>{% if case.client.ssn_last4 %}***-**-{{ case.client.ssn_last4 }}{% else %}-{% endif %}</dd>
+  <dt>Primary language</dt><dd>{{ case.client.primary_language|default:"-" }}</dd>
+  <dt>Household size</dt><dd>{{ case.client.household_size|default:"-" }}</dd>
+</dl>
+
+<h2>Notes</h2>
+{% for note in notes %}
+<article>
+  <p>{{ note.body|linebreaksbr }}</p>
+  <small>{{ note.author|default:"Unknown" }}, {{ note.created_at|date:"Y-m-d H:i" }}</small>
+</article>
+{% empty %}
+<p>No notes yet.</p>
+{% endfor %}
+
+<h3>Add a note</h3>
+<form method="post" action="{% url 'case_add_note' case.pk %}">
+  {% csrf_token %}
+  {{ note_form.body }}
+  <button type="submit">Add note</button>
+</form>
+{% endblock %}

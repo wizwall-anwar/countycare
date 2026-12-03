@@ -24,7 +24,7 @@ def _snapshot(instance):
     return json.loads(json.dumps(data, default=str))
 
 
-def _write(instance, action, actor=None, changes=None):
+def write_audit(instance, action, actor=None, changes=None):
     from .middleware import get_actor, get_ip
     from .models import AuditLog
 
@@ -42,21 +42,21 @@ def _on_save(sender, instance, created, update_fields=None, **kwargs):
     # Login bumps last_login via save(update_fields=...); the login event is logged separately.
     if update_fields and set(update_fields) == {'last_login'}:
         return
-    _write(instance, 'create' if created else 'update')
+    write_audit(instance, 'create' if created else 'update')
 
 
 def _on_login(sender, user, **kwargs):
     # The middleware's actor is still anonymous mid-login, so pass the user explicitly.
-    _write(user, 'login', actor=user, changes={})
+    write_audit(user, 'login', actor=user, changes={})
 
 
 def _on_logout(sender, user, **kwargs):
     if user is not None:
-        _write(user, 'logout', actor=user, changes={})
+        write_audit(user, 'logout', actor=user, changes={})
 
 
 def _on_delete(sender, instance, **kwargs):
-    _write(instance, 'delete')
+    write_audit(instance, 'delete')
 
 
 def register():
