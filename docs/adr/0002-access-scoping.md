@@ -36,8 +36,14 @@ method on `Case` and `Client` that every view and report must use:
 - **A caseworker who changes units takes their cases with them.** Accepted. The
   audit log keeps the history of who held a case and when.
 
+## IT admin sees no client data
+
+The `admin` role manages users, units and roles, and reads the audit log. It sees
+no client or case data: `for_user()` returns nothing for it on `Case`, `Client` and
+`CaseNote`, and those models are not registered in Django admin. The audit log's
+`changes` snapshot holds client fields, so admin audit access must redact it
+(decided when the admin is built).
+
 ## Open, not yet decided
 
-- Whether the IT admin role sees any client or case data. Proposed default: none,
-  and client models stay out of Django admin.
 - Whether caseworkers can see their unit-mates' cases. Default for now: no.
