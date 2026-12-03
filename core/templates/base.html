@@ -1,28 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CountyCare{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+  <style>
+    /* Only where Pico's defaults are wrong for this app. */
+    nav form { display: flex; gap: .75rem; align-items: center; margin: 0; }
+    nav form button { margin: 0; width: auto; }
+    .role { padding: .1rem .6rem; border-radius: 1rem; background: var(--pico-muted-border-color); font-size: .8rem; }
+    tr.overloaded td { background: #fcc; }
+  </style>
 </head>
 <body>
   {% if user.is_authenticated %}
-  <nav>
-    {% if user.role == 'caseworker' %}
-    <a href="{% url 'cases' %}">My caseload</a>
-    <a href="{% url 'client_new' %}">New client</a>
-    {% elif user.role == 'supervisor' %}
-    <a href="{% url 'dashboard' %}">Dashboard</a>
+  <header class="container">
+    <nav>
+      <ul><li><strong>CountyCare</strong></li></ul>
+      <ul>
+        {% if user.role == 'caseworker' %}
+        <li><a href="{% url 'cases' %}">My caseload</a></li>
+        <li><a href="{% url 'client_new' %}">New client</a></li>
+        {% elif user.role == 'supervisor' %}
+        <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        {% elif user.role == 'admin' %}
+        <li><a href="{% url 'admin:index' %}">Administration</a></li>
+        {% endif %}
+        <li>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <span>{{ user.get_username }}</span>
+            <span class="role">{{ user.get_role_display }}</span>
+            <button type="submit" class="secondary outline">Log out</button>
+          </form>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  {% endif %}
+  <main class="container">
+    {% if messages %}
+    {% for message in messages %}<p role="status"><mark>{{ message }}</mark></p>{% endfor %}
     {% endif %}
-    <form method="post" action="{% url 'logout' %}" style="display:inline">
-      {% csrf_token %}
-      <span>{{ user.get_username }} ({{ user.get_role_display }})</span>
-      <button type="submit">Log out</button>
-    </form>
-  </nav>
-  {% endif %}
-  {% if messages %}
-  <ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
-  {% endif %}
-  {% block content %}{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

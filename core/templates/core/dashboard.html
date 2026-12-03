@@ -17,7 +17,7 @@
   </thead>
   <tbody>
   {% for row in rows %}
-    <tr {% if row.overloaded %}class="overloaded" style="background:#fcc"{% endif %}>
+    <tr {% if row.overloaded %}class="overloaded"{% endif %}>
       <td><a href="{% url 'dashboard_caseworker' row.pk %}">{{ row.get_full_name|default:row.username }}</a></td>
       <td>{{ row.open_count }}</td>
       <td>{{ row.pending_count }}</td>

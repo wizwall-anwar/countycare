@@ -43,7 +43,7 @@ if RENDER_EXTERNAL_HOSTNAME:
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'core.adminsite.CountyAdminConfig',  # django.contrib.admin with the role-gated site
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',

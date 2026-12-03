@@ -14,8 +14,8 @@ class Command(BaseCommand):
         specs = [
             ('caseworker', User.Role.CASEWORKER, unit, {}),
             ('supervisor', User.Role.SUPERVISOR, unit, {}),
-            # Superuser for now so /admin works; restricted to role='admin' in block 7.
-            ('itadmin', User.Role.ADMIN, None, {'is_staff': True, 'is_superuser': True}),
+            # /admin is gated on role == 'admin' alone, so no staff/superuser flags (least privilege).
+            ('itadmin', User.Role.ADMIN, None, {'is_staff': False, 'is_superuser': False}),
         ]
         for username, role, user_unit, extra in specs:
             user, _ = User.objects.update_or_create(

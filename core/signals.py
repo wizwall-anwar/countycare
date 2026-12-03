@@ -61,9 +61,10 @@ def _on_delete(sender, instance, **kwargs):
 
 def register():
     """Connect the audit handlers to the audited models. Called from apps.ready()."""
-    from .models import Case, CaseNote, Client
+    from .models import Case, CaseNote, Client, Unit
 
-    audited = [get_user_model(), Client, Case, CaseNote]
+    # Unit is audited because its supervisor decides who sees which cases (ADR 0002).
+    audited = [get_user_model(), Unit, Client, Case, CaseNote]
     for model in audited:
         name = model.__name__
         post_save.connect(_on_save, sender=model, dispatch_uid=f'audit_save_{name}')
