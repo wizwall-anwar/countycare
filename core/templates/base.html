@@ -6,11 +6,20 @@
 </head>
 <body>
   {% if user.is_authenticated %}
-  <form method="post" action="{% url 'logout' %}">
-    {% csrf_token %}
-    <span>{{ user.get_username }} ({{ user.get_role_display }})</span>
-    <button type="submit">Log out</button>
-  </form>
+  <nav>
+    {% if user.role == 'caseworker' %}
+    <a href="{% url 'cases' %}">My caseload</a>
+    <a href="{% url 'client_new' %}">New client</a>
+    {% endif %}
+    <form method="post" action="{% url 'logout' %}" style="display:inline">
+      {% csrf_token %}
+      <span>{{ user.get_username }} ({{ user.get_role_display }})</span>
+      <button type="submit">Log out</button>
+    </form>
+  </nav>
+  {% endif %}
+  {% if messages %}
+  <ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
   {% endif %}
   {% block content %}{% endblock %}
 </body>
