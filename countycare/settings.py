@@ -59,6 +59,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -81,6 +82,9 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'countycare.wsgi.application'
+
+# Custom user model (set before the first migration; painful to change later).
+AUTH_USER_MODEL = 'core.User'
 
 
 # Database
