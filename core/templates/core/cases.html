@@ -1,28 +1,28 @@
 {% extends "base.html" %}
 {% block title %}My caseload{% endblock %}
 {% block content %}
-<h1>My caseload</h1>
-<p>
-  Show:
-  <a href="{% url 'cases' %}">{% if not status %}<strong>All</strong>{% else %}All{% endif %}</a>
-  {% for value, label in statuses %}
-  | <a href="{% url 'cases' %}?status={{ value }}">{% if status == value %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</a>
-  {% endfor %}
-</p>
-<table>
-  <thead><tr><th>Case</th><th>Client</th><th>Type</th><th>Status</th><th>Opened</th></tr></thead>
-  <tbody>
-  {% for case in cases %}
-    <tr>
-      <td><a href="{% url 'case_detail' case.pk %}">#{{ case.pk }}</a></td>
-      <td>{{ case.client.name }}</td>
-      <td>{{ case.case_type|default:"-" }}</td>
-      <td>{{ case.get_status_display }}</td>
-      <td>{{ case.opened_at|date:"Y-m-d" }}</td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="5">No cases.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<h1 class="font-heading-xl">My caseload</h1>
+
+{# React enhances this. If the bundle fails to load, the server-rendered table below stays. #}
+<div id="caseload-root">
+  <table class="usa-table usa-table--striped width-full">
+    <thead>
+      <tr><th scope="col">Case</th><th scope="col">Client</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Opened</th></tr>
+    </thead>
+    <tbody>
+    {% for case in cases %}
+      <tr>
+        <td><a class="usa-link" href="{% url 'case_detail' case.pk %}">#{{ case.pk }}</a></td>
+        <td>{{ case.client.name }}</td>
+        <td>{{ case.case_type|default:"—" }}</td>
+        <td>{{ case.get_status_display }}</td>
+        <td>{{ case.opened_at|date:"Y-m-d" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">No cases.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ caseload|json_script:"caseload-data" }}
 {% endblock %}

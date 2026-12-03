@@ -1,49 +1,81 @@
+{% load static %}
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CountyCare{% endblock %}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
-  <style>
-    /* Only where Pico's defaults are wrong for this app. */
-    nav form { display: flex; gap: .75rem; align-items: center; margin: 0; }
-    nav form button { margin: 0; width: auto; }
-    .role { padding: .1rem .6rem; border-radius: 1rem; background: var(--pico-muted-border-color); font-size: .8rem; }
-    tr.overloaded td { background: #fcc; }
-  </style>
+  <link rel="stylesheet" href="{% static 'uswds/css/uswds.min.css' %}">
+  <link rel="stylesheet" href="{% static 'frontend/main.css' %}">
 </head>
 <body>
-  {% if user.is_authenticated %}
-  <header class="container">
-    <nav>
-      <ul><li><strong>CountyCare</strong></li></ul>
-      <ul>
-        {% if user.role == 'caseworker' %}
-        <li><a href="{% url 'cases' %}">My caseload</a></li>
-        <li><a href="{% url 'client_new' %}">New client</a></li>
-        {% elif user.role == 'supervisor' %}
-        <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
-        {% elif user.role == 'admin' %}
-        <li><a href="{% url 'admin:index' %}">Administration</a></li>
-        {% endif %}
-        <li>
-          <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <span>{{ user.get_username }}</span>
-            <span class="role">{{ user.get_role_display }}</span>
-            <button type="submit" class="secondary outline">Log out</button>
-          </form>
-        </li>
-      </ul>
-    </nav>
+  <a class="usa-skipnav" href="#main-content">Skip to main content</a>
+
+  <section class="usa-banner" aria-label="Demonstration notice">
+    <div class="usa-banner__inner">
+      <div class="grid-col-fill">
+        <p class="usa-banner__header-text">
+          Demonstration system. Sample data only, not a live government service.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <header class="usa-header usa-header--basic">
+    <div class="usa-nav-container">
+      <div class="usa-navbar">
+        <div class="usa-logo">
+          <em class="usa-logo__text"><a href="/" title="CountyCare">CountyCare</a></em>
+        </div>
+      </div>
+      {% if user.is_authenticated %}
+      <nav class="usa-nav" aria-label="Primary">
+        <ul class="usa-nav__primary usa-accordion">
+          {% if user.role == 'caseworker' %}
+          <li class="usa-nav__primary-item"><a class="usa-nav__link" href="{% url 'cases' %}"><span>My caseload</span></a></li>
+          <li class="usa-nav__primary-item"><a class="usa-nav__link" href="{% url 'client_new' %}"><span>New client</span></a></li>
+          {% elif user.role == 'supervisor' %}
+          <li class="usa-nav__primary-item"><a class="usa-nav__link" href="{% url 'dashboard' %}"><span>Dashboard</span></a></li>
+          {% elif user.role == 'admin' %}
+          <li class="usa-nav__primary-item"><a class="usa-nav__link" href="{% url 'admin:index' %}"><span>Administration</span></a></li>
+          {% endif %}
+        </ul>
+        <div class="usa-nav__secondary">
+          <ul class="usa-nav__secondary-links">
+            <li class="usa-nav__secondary-item">{{ user.get_username }} <span class="usa-tag">{{ user.get_role_display }}</span></li>
+            <li class="usa-nav__secondary-item">
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="usa-button usa-button--outline usa-button--small">Log out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      {% endif %}
+    </div>
   </header>
-  {% endif %}
-  <main class="container">
+
+  <main id="main-content" class="grid-container margin-top-4 margin-bottom-6">
     {% if messages %}
-    {% for message in messages %}<p role="status"><mark>{{ message }}</mark></p>{% endfor %}
+    {% for message in messages %}
+    <div class="usa-alert usa-alert--{{ message.tags }} usa-alert--slim margin-bottom-2" role="status">
+      <div class="usa-alert__body"><p class="usa-alert__text">{{ message }}</p></div>
+    </div>
+    {% endfor %}
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="usa-footer usa-footer--slim">
+    <div class="grid-container">
+      <p class="font-body-2xs text-base padding-y-2 margin-0">
+        CountyCare. Demonstration of a county Social Services case-management system.
+      </p>
+    </div>
+  </footer>
+
+  <script src="{% static 'uswds/js/uswds.min.js' %}"></script>
+  <script type="module" src="{% static 'frontend/main.js' %}"></script>
 </body>
 </html>

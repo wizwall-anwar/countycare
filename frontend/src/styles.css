@@ -1,0 +1,57 @@
+/* Small additions on top of USWDS. USWDS carries the colors, type and spacing. */
+
+/* Supervisor dashboard: a caseworker over the open-case threshold. */
+.usa-table tbody tr.overloaded td {
+  background-color: #f8dfe2;
+}
+
+
+.cc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+.cc-toolbar .cc-field {
+  margin: 0;
+}
+
+/* Status pill, using USWDS tag with status-specific colors. */
+.cc-status {
+  text-transform: capitalize;
+}
+.cc-status--open {
+  background-color: #00a91c;
+  color: #ffffff;
+}
+.cc-status--pending {
+  background-color: #ffbe2e;
+  color: #1b1b1b;
+}
+.cc-status--closed {
+  background-color: #71767a;
+  color: #ffffff;
+}
+
+/* A sortable header is a plain button that looks like the header text. */
+.cc-sort {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+.cc-sort:hover {
+  text-decoration: underline;
+}
+.cc-sort .cc-arrow {
+  font-size: 0.75em;
+  color: #71767a;
+}

@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from django.conf import settings
@@ -6,8 +7,9 @@ from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Min, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -39,31 +41,85 @@ def _case_for(request, pk):
     return case
 
 
+def _is_ajax(request):
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+
+def _payload(request):
+    """Form POST from the fallback forms, or JSON body from the React islands."""
+    if request.content_type == 'application/json':
+        try:
+            return json.loads(request.body or '{}')
+        except ValueError:
+            return {}
+    return request.POST
+
+
+def _status_choices():
+    return [[value, label] for value, label in Case.Status.choices]
+
+
 @caseworker_required
 def cases(request):
-    qs = Case.objects.for_user(request.user).select_related('client').order_by('-opened_at', '-pk')
+    base = Case.objects.for_user(request.user).select_related('client').order_by('-opened_at', '-pk')
     status = request.GET.get('status', '')
     if status in Case.Status.values:
-        qs = qs.filter(status=status)
+        qs = base.filter(status=status)
     else:
         status = ''  # unknown value: show everything
+        qs = base
+    # The React island gets the full caseload (it filters client-side); the server-rendered
+    # fallback table uses the URL-filtered queryset.
+    caseload = {
+        'cases': [
+            {
+                'pk': c.pk,
+                'client_name': c.client.name,
+                'case_type': c.case_type,
+                'status': c.status,
+                'status_display': c.get_status_display(),
+                'opened_at': timezone.localtime(c.opened_at).strftime('%Y-%m-%d'),
+            }
+            for c in base
+        ],
+        'statuses': _status_choices(),
+    }
     return render(
         request,
         'core/cases.html',
-        {'cases': qs, 'status': status, 'statuses': Case.Status.choices},
+        {'cases': qs, 'status': status, 'statuses': Case.Status.choices, 'caseload': caseload},
     )
+
+
+def _note_json(note):
+    return {
+        'body': note.body,
+        'author': note.author.get_username() if note.author else 'Unknown',
+        'created_at': timezone.localtime(note.created_at).strftime('%Y-%m-%d %H:%M'),
+    }
 
 
 def case_detail(request, pk):
     case = _case_for(request, pk)
+    notes = case.notes.select_related('author').order_by('created_at', 'pk')
+    actions = {
+        'pk': case.pk,
+        'status': case.status,
+        'status_display': case.get_status_display(),
+        'statuses': _status_choices(),
+        'notes': [_note_json(n) for n in notes],
+        'note_url': reverse('case_add_note', args=[case.pk]),
+        'status_url': reverse('case_set_status', args=[case.pk]),
+    }
     return render(
         request,
         'core/case_detail.html',
         {
             'case': case,
-            'notes': case.notes.select_related('author').order_by('created_at', 'pk'),
+            'notes': notes,
             'note_form': CaseNoteForm(),
             'status_form': StatusForm(initial={'status': case.status}),
+            'actions': actions,
         },
     )
 
@@ -71,11 +127,15 @@ def case_detail(request, pk):
 @require_POST
 def case_add_note(request, pk):
     case = _case_for(request, pk)
-    form = CaseNoteForm(request.POST)
+    form = CaseNoteForm(_payload(request))
     if form.is_valid():
         note = form.save(commit=False)
         note.case, note.author = case, request.user
         note.save()
+        if _is_ajax(request):
+            return JsonResponse(_note_json(note))
+    elif _is_ajax(request):
+        return JsonResponse({'error': 'A note cannot be empty.'}, status=400)
     else:
         messages.error(request, 'A note cannot be empty.')
     return redirect('case_detail', pk=pk)
@@ -84,10 +144,15 @@ def case_add_note(request, pk):
 @require_POST
 def case_set_status(request, pk):
     case = _case_for(request, pk)
-    form = StatusForm(request.POST)
+    form = StatusForm(_payload(request))
     if form.is_valid():
         case.change_status(form.cleaned_data['status'])
+        if _is_ajax(request):
+            case.refresh_from_db()
+            return JsonResponse({'status': case.status, 'status_display': case.get_status_display()})
         messages.success(request, f'Status is now {case.get_status_display()}.')
+    elif _is_ajax(request):
+        return JsonResponse({'error': 'Choose a valid status.'}, status=400)
     else:
         messages.error(request, 'Choose a valid status.')
     return redirect('case_detail', pk=pk)

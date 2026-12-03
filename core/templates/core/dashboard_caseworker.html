@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Open cases: {{ member.username }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'dashboard' %}">&larr; Dashboard</a></p>
-<h1>Open cases: {{ member.get_full_name|default:member.username }}</h1>
-<table>
-  <thead><tr><th>Case</th><th>Client</th><th>Type</th><th>Opened</th></tr></thead>
+<p><a class="usa-link" href="{% url 'dashboard' %}">&larr; Dashboard</a></p>
+<h1 class="font-heading-xl">Open cases: {{ member.get_full_name|default:member.username }}</h1>
+<table class="usa-table usa-table--striped width-full">
+  <thead><tr><th scope="col">Case</th><th scope="col">Client</th><th scope="col">Type</th><th scope="col">Opened</th></tr></thead>
   <tbody>
   {% for case in cases %}
     <tr>
-      <td><a href="{% url 'case_detail' case.pk %}">#{{ case.pk }}</a></td>
+      <td><a class="usa-link" href="{% url 'case_detail' case.pk %}">#{{ case.pk }}</a></td>
       <td>{{ case.client.name }}</td>
-      <td>{{ case.case_type|default:"-" }}</td>
+      <td>{{ case.case_type|default:"—" }}</td>
       <td>{{ case.opened_at|date:"Y-m-d" }}</td>
     </tr>
   {% empty %}

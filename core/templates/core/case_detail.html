@@ -1,49 +1,55 @@
 {% extends "base.html" %}
 {% block title %}Case #{{ case.pk }}{% endblock %}
 {% block content %}
-<p><a href="{% if user.role == 'caseworker' %}{% url 'cases' %}{% else %}{% url 'dashboard' %}{% endif %}">&larr; Back</a></p>
-<h1>Case #{{ case.pk }}</h1>
+<p><a class="usa-link" href="{% if user.role == 'caseworker' %}{% url 'cases' %}{% else %}{% url 'dashboard' %}{% endif %}">&larr; Back</a></p>
+<h1 class="font-heading-xl">Case #{{ case.pk }}</h1>
 
-<h2>Case</h2>
-<dl>
-  <dt>Status</dt><dd>{{ case.get_status_display }}</dd>
-  <dt>Assigned to</dt><dd>{{ case.assigned_to|default:"Unassigned" }}</dd>
-  <dt>Opened</dt><dd>{{ case.opened_at|date:"Y-m-d H:i" }}</dd>
-  {% if case.closed_at %}<dt>Closed</dt><dd>{{ case.closed_at|date:"Y-m-d H:i" }}</dd>{% endif %}
-  <dt>Type</dt><dd>{{ case.case_type|default:"-" }}</dd>
-</dl>
+<div class="grid-row grid-gap">
+  <section class="tablet:grid-col-5">
+    <h2 class="font-heading-lg">Client</h2>
+    <dl class="usa-list usa-list--unstyled">
+      <dt class="text-bold">Name</dt><dd class="margin-left-0 margin-bottom-1">{{ case.client.name }}</dd>
+      <dt class="text-bold">Date of birth</dt><dd class="margin-left-0 margin-bottom-1">{{ case.client.dob|default:"—" }}</dd>
+      <dt class="text-bold">Address</dt><dd class="margin-left-0 margin-bottom-1">{{ case.client.address|default:"—" }}</dd>
+      <dt class="text-bold">Phone</dt><dd class="margin-left-0 margin-bottom-1">{{ case.client.phone|default:"—" }}</dd>
+      <dt class="text-bold">SSN</dt><dd class="margin-left-0 margin-bottom-1">{% if case.client.ssn_last4 %}***-**-{{ case.client.ssn_last4 }}{% else %}—{% endif %}</dd>
+      <dt class="text-bold">Primary language</dt><dd class="margin-left-0 margin-bottom-1">{{ case.client.primary_language|default:"—" }}</dd>
+      <dt class="text-bold">Household size</dt><dd class="margin-left-0 margin-bottom-1">{{ case.client.household_size|default:"—" }}</dd>
+    </dl>
+    <h2 class="font-heading-lg">Case</h2>
+    <dl class="usa-list usa-list--unstyled">
+      <dt class="text-bold">Assigned to</dt><dd class="margin-left-0 margin-bottom-1">{{ case.assigned_to|default:"Unassigned" }}</dd>
+      <dt class="text-bold">Opened</dt><dd class="margin-left-0 margin-bottom-1">{{ case.opened_at|date:"Y-m-d H:i" }}</dd>
+      {% if case.closed_at %}<dt class="text-bold">Closed</dt><dd class="margin-left-0 margin-bottom-1">{{ case.closed_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+      <dt class="text-bold">Type</dt><dd class="margin-left-0 margin-bottom-1">{{ case.case_type|default:"—" }}</dd>
+    </dl>
+  </section>
 
-<form method="post" action="{% url 'case_set_status' case.pk %}">
-  {% csrf_token %}
-  {{ status_form.status }}
-  <button type="submit">Change status</button>
-</form>
-
-<h2>Client</h2>
-<dl>
-  <dt>Name</dt><dd>{{ case.client.name }}</dd>
-  <dt>Date of birth</dt><dd>{{ case.client.dob|default:"-" }}</dd>
-  <dt>Address</dt><dd>{{ case.client.address|default:"-" }}</dd>
-  <dt>Phone</dt><dd>{{ case.client.phone|default:"-" }}</dd>
-  <dt>SSN</dt><dd>{% if case.client.ssn_last4 %}***-**-{{ case.client.ssn_last4 }}{% else %}-{% endif %}</dd>
-  <dt>Primary language</dt><dd>{{ case.client.primary_language|default:"-" }}</dd>
-  <dt>Household size</dt><dd>{{ case.client.household_size|default:"-" }}</dd>
-</dl>
-
-<h2>Notes</h2>
-{% for note in notes %}
-<article>
-  <p>{{ note.body|linebreaksbr }}</p>
-  <small>{{ note.author|default:"Unknown" }}, {{ note.created_at|date:"Y-m-d H:i" }}</small>
-</article>
-{% empty %}
-<p>No notes yet.</p>
-{% endfor %}
-
-<h3>Add a note</h3>
-<form method="post" action="{% url 'case_add_note' case.pk %}">
-  {% csrf_token %}
-  {{ note_form.body }}
-  <button type="submit">Add note</button>
-</form>
+  <section class="tablet:grid-col-7">
+    {# React enhances status + notes. The server-rendered forms below are the fallback. #}
+    <div id="case-actions-root">
+      <h2 class="font-heading-lg">Status: {{ case.get_status_display }}</h2>
+      <form method="post" action="{% url 'case_set_status' case.pk %}" class="usa-form margin-bottom-3">
+        {% csrf_token %}
+        {{ status_form.status }}
+        <button type="submit" class="usa-button">Change status</button>
+      </form>
+      <h2 class="font-heading-lg">Notes</h2>
+      {% for note in notes %}
+      <div class="padding-2 margin-bottom-1 bg-base-lightest radius-md">
+        <p class="margin-0">{{ note.body|linebreaksbr }}</p>
+        <p class="margin-0 text-base font-body-2xs">{{ note.author|default:"Unknown" }}, {{ note.created_at|date:"Y-m-d H:i" }}</p>
+      </div>
+      {% empty %}
+      <p>No notes yet.</p>
+      {% endfor %}
+      <form method="post" action="{% url 'case_add_note' case.pk %}" class="usa-form maxw-full">
+        {% csrf_token %}
+        {{ note_form.body }}
+        <button type="submit" class="usa-button margin-top-2">Add note</button>
+      </form>
+    </div>
+    {{ actions|json_script:"case-actions-data" }}
+  </section>
+</div>
 {% endblock %}

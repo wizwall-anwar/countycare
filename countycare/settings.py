@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -31,6 +32,8 @@ SECRET_KEY = os.environ.get(
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+
+TESTING = 'test' in sys.argv
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -141,12 +144,21 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Hashed manifest storage in production; a plain backend in dev and tests, which do not
+# run collectstatic and so have no manifest to look names up in.
+if TESTING:
+    _staticfiles_backend = 'django.contrib.staticfiles.storage.StaticFilesStorage'
+elif DEBUG:
+    _staticfiles_backend = 'whitenoise.storage.CompressedStaticFilesStorage'
+else:
+    _staticfiles_backend = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
 STORAGES = {
     'default': {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
     },
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        'BACKEND': _staticfiles_backend,
     },
 }
 

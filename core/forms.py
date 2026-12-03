@@ -10,11 +10,13 @@ class CaseNoteForm(forms.ModelForm):
     class Meta:
         model = CaseNote
         fields = ['body']
-        widgets = {'body': forms.Textarea(attrs={'rows': 4})}
+        widgets = {'body': forms.Textarea(attrs={'rows': 4, 'class': 'usa-textarea'})}
 
 
 class StatusForm(forms.Form):
-    status = forms.ChoiceField(choices=Case.Status.choices)
+    status = forms.ChoiceField(
+        choices=Case.Status.choices, widget=forms.Select(attrs={'class': 'usa-select'})
+    )
 
 
 class ClientForm(forms.ModelForm):
@@ -23,7 +25,15 @@ class ClientForm(forms.ModelForm):
         fields = [
             'name', 'dob', 'address', 'phone', 'ssn_last4', 'primary_language', 'household_size',
         ]
-        widgets = {'dob': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'usa-input'}),
+            'dob': forms.DateInput(attrs={'type': 'date', 'class': 'usa-input'}, format='%Y-%m-%d'),
+            'address': forms.TextInput(attrs={'class': 'usa-input'}),
+            'phone': forms.TextInput(attrs={'class': 'usa-input'}),
+            'ssn_last4': forms.TextInput(attrs={'class': 'usa-input'}),
+            'primary_language': forms.TextInput(attrs={'class': 'usa-input'}),
+            'household_size': forms.NumberInput(attrs={'class': 'usa-input'}),
+        }
 
     def clean_dob(self):
         dob = self.cleaned_data['dob']
