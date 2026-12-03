@@ -14,4 +14,5 @@ urlpatterns = [
     path('cases/<int:pk>/status/', views.case_set_status, name='case_set_status'),
     path('clients/new/', views.client_new, name='client_new'),
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('dashboard/caseworker/<int:pk>/', views.dashboard_caseworker, name='dashboard_caseworker'),
 ]

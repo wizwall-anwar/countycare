@@ -1,9 +1,14 @@
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Count, Min, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .decorators import caseworker_required, supervisor_required
@@ -103,7 +108,67 @@ def client_new(request):
     return render(request, 'core/client_form.html', {'form': form})
 
 
-# Placeholder until block 6.
+def _unit_caseworkers(user):
+    # unit_id=None would match every unit-less caseworker, so a unit-less supervisor gets none.
+    if user.unit_id is None:
+        return User.objects.none()
+    return User.objects.filter(role=User.Role.CASEWORKER, unit_id=user.unit_id)
+
+
 @supervisor_required
 def dashboard(request):
-    return render(request, 'core/placeholder.html', {'title': 'Supervisor dashboard'})
+    now = timezone.now()
+    recent = now - timedelta(days=30)
+    is_open = Q(assigned_cases__status=Case.Status.OPEN)
+    # One query for the whole table: counts and oldest-open are computed by the database.
+    rows = list(
+        _unit_caseworkers(request.user)
+        .annotate(
+            open_count=Count('assigned_cases', filter=is_open),
+            pending_count=Count(
+                'assigned_cases', filter=Q(assigned_cases__status=Case.Status.PENDING)
+            ),
+            closed_30=Count(
+                'assigned_cases',
+                filter=Q(
+                    assigned_cases__status=Case.Status.CLOSED,
+                    assigned_cases__closed_at__gte=recent,
+                ),
+            ),
+            oldest_open=Min('assigned_cases__opened_at', filter=is_open),
+        )
+        .order_by('-open_count', 'username')
+    )
+    for row in rows:  # per caseworker row, not per case
+        row.oldest_open_days = (now - row.oldest_open).days if row.oldest_open else None
+        row.overloaded = row.open_count > settings.CASELOAD_OVERLOAD_THRESHOLD
+    totals = Case.objects.for_user(request.user).aggregate(
+        open=Count('pk', filter=Q(status=Case.Status.OPEN)),
+        pending=Count('pk', filter=Q(status=Case.Status.PENDING)),
+        closed_30=Count('pk', filter=Q(status=Case.Status.CLOSED, closed_at__gte=recent)),
+    )
+    return render(
+        request,
+        'core/dashboard.html',
+        {
+            'rows': rows,
+            'totals': totals,
+            'threshold': settings.CASELOAD_OVERLOAD_THRESHOLD,
+        },
+    )
+
+
+@supervisor_required
+def dashboard_caseworker(request, pk):
+    member = get_object_or_404(User, pk=pk, role=User.Role.CASEWORKER)
+    if not _unit_caseworkers(request.user).filter(pk=pk).exists():
+        raise PermissionDenied
+    open_cases = (
+        Case.objects.for_user(request.user)
+        .filter(assigned_to=member, status=Case.Status.OPEN)
+        .select_related('client')
+        .order_by('opened_at', 'pk')
+    )
+    return render(
+        request, 'core/dashboard_caseworker.html', {'member': member, 'cases': open_cases}
+    )

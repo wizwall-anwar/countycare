@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Supervisor dashboard{% endblock %}
+{% block content %}
+<h1>Supervisor dashboard</h1>
+<p>Unit: {{ user.unit|default:"(no unit assigned)" }}</p>
+
+<p>
+  <strong>Unit totals:</strong>
+  {{ totals.open }} open, {{ totals.pending }} pending, {{ totals.closed_30 }} closed in the last 30 days
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Caseworker</th><th>Open</th><th>Pending</th><th>Closed (30 days)</th><th>Oldest open (days)</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr {% if row.overloaded %}class="overloaded" style="background:#fcc"{% endif %}>
+      <td><a href="{% url 'dashboard_caseworker' row.pk %}">{{ row.get_full_name|default:row.username }}</a></td>
+      <td>{{ row.open_count }}</td>
+      <td>{{ row.pending_count }}</td>
+      <td>{{ row.closed_30 }}</td>
+      <td>{{ row.oldest_open_days|default_if_none:"-" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">No caseworkers in your unit.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p><small>Red rows have more than {{ threshold }} open cases.</small></p>
+{% endblock %}

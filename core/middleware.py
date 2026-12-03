@@ -1,9 +1,30 @@
 """Stashes the current request's user and IP in thread-local storage so the
 audit signals (which have no request context) can record actor and ip."""
 
+import logging
 import threading
 
+from django.conf import settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
 _state = threading.local()
+query_logger = logging.getLogger('core.querycount')
+
+
+class QueryCountMiddleware:
+    """Dev only: logs how many SQL queries each request ran, to spot N+1s."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not settings.DEBUG:
+            return self.get_response(request)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.get_response(request)
+        query_logger.info('%s %s -> %d queries', request.method, request.path, len(queries))
+        return response
 
 
 def get_actor():

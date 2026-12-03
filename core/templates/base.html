@@ -10,6 +10,8 @@
     {% if user.role == 'caseworker' %}
     <a href="{% url 'cases' %}">My caseload</a>
     <a href="{% url 'client_new' %}">New client</a>
+    {% elif user.role == 'supervisor' %}
+    <a href="{% url 'dashboard' %}">Dashboard</a>
     {% endif %}
     <form method="post" action="{% url 'logout' %}" style="display:inline">
       {% csrf_token %}
